@@ -1,3 +1,4 @@
+import { createAgent } from "@ui-sdk/react/agent";
 import Dexie from "dexie";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -31,15 +32,20 @@ function mountPlanner(database = `weekmargin-test-${crypto.randomUUID()}`) {
 }
 
 const addBlock = page.getByRole("button", { name: "Add block", exact: true });
-const selectDay = page.getByLabelText("Agenda day");
+const selectDay = page.getByRole("combobox", { name: "Agenda day" });
 const editor = page.getByRole("dialog");
 const activity = editor.getByRole("textbox", { name: "Activity" });
-const weekday = editor.getByLabelText("Weekday");
-const category = editor.getByLabelText("Category");
+const weekday = editor.getByRole("combobox", { name: "Weekday" });
+const category = editor.getByRole("combobox", { name: "Category" });
 const time = editor.getByLabelText("Start time");
 const duration = editor.getByRole("spinbutton", { name: "Duration (minutes)" });
 const save = editor.getByRole("button", { name: "Save", exact: true });
 const planned = page.getByRole("region", { name: "Planned time" });
+
+async function choose(control: typeof selectDay, name: string) {
+  await control.click();
+  await page.getByRole("option", { name, exact: true }).click();
+}
 
 it("edits a week on desktop with named controls, keyboard focus, overlap correction, and deletion", async () => {
   await page.viewport(1280, 900);
@@ -57,7 +63,12 @@ it("edits a week on desktop with named controls, keyboard focus, overlap correct
     await save.click();
     await expect.element(editor.getByRole("alert")).toHaveTextContent("Enter an activity name.");
     await activity.fill("French");
-    await category.selectOptions("Goal");
+    category.element().focus();
+    await userEvent.keyboard("{Enter}");
+    await expect.element(page.getByRole("listbox")).toBeVisible();
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}{Enter}");
+    await expect.element(category).toHaveTextContent("Goal");
+    await expect.element(category).toHaveFocus();
     await duration.fill("20");
     await save.click();
 
@@ -74,7 +85,7 @@ it("edits a week on desktop with named controls, keyboard focus, overlap correct
     await editor.getByRole("button", { name: "Duplicate" }).click();
     await expect.element(editor).toHaveAccessibleName("Duplicate block");
     await expect.element(activity).toHaveValue("French");
-    await expect.element(category).toHaveValue("Goal");
+    await expect.element(category).toHaveTextContent("Goal");
     await save.click();
     await expect
       .element(editor.getByRole("alert"))
@@ -82,7 +93,7 @@ it("edits a week on desktop with named controls, keyboard focus, overlap correct
         "Overlaps French on Monday, 09:00–09:20. Choose another day, start time, or duration.",
       );
     await expect.element(activity).toHaveValue("French");
-    await weekday.selectOptions("1");
+    await choose(weekday, "Tuesday");
     await save.click();
 
     const copy = page.getByRole("button", { name: "French, Goal, Tuesday 09:00–09:20" });
@@ -92,7 +103,11 @@ it("edits a week on desktop with named controls, keyboard focus, overlap correct
     const moved = page.getByRole("button", { name: "French, Goal, Tuesday 10:00–10:20" });
     await expect.element(french).toBeVisible();
     await expect.element(planned.getByText("40 minutes", { exact: true })).toBeVisible();
-    await planned.getByText("Goal", { exact: true }).click();
+    const breakdown = planned.getByRole("button", { name: "Goal, 40 minutes planned" });
+    await expect.element(breakdown).toHaveAttribute("aria-expanded", "false");
+    breakdown.element().focus();
+    await userEvent.keyboard("{Enter}");
+    await expect.element(breakdown).toHaveAttribute("aria-expanded", "true");
     await expect.element(planned.getByText("French", { exact: true })).toBeVisible();
 
     await moved.click();
@@ -117,11 +132,11 @@ it("uses the agenda at 320 pixels and edits either portion of an overnight block
   await page.viewport(320, 740);
   const app = mountPlanner();
   try {
-    await selectDay.selectOptions("6");
+    await choose(selectDay, "Sunday");
     await addBlock.click();
-    await expect.element(weekday).toHaveValue("6");
+    await expect.element(weekday).toHaveTextContent("Sunday");
     await activity.fill("Sleep");
-    await category.selectOptions("Rest");
+    await choose(category, "Rest");
     await time.fill("23:00");
     await duration.fill("480");
     await save.click();
@@ -129,18 +144,18 @@ it("uses the agenda at 320 pixels and edits either portion of an overnight block
     const sunday = page.getByRole("button", { name: "Sleep, Rest, Sunday 23:00–24:00" });
     const monday = page.getByRole("button", { name: "Sleep, Rest, Monday 00:00–07:00" });
     await sunday.click();
-    await expect.element(weekday).toHaveValue("6");
+    await expect.element(weekday).toHaveTextContent("Sunday");
     await expect.element(time).toHaveValue("23:00");
     await editor.getByRole("button", { name: "Cancel" }).click();
-    await selectDay.selectOptions("0");
+    await choose(selectDay, "Monday");
     await monday.click();
-    await expect.element(weekday).toHaveValue("6");
+    await expect.element(weekday).toHaveTextContent("Sunday");
     await expect.element(duration).toHaveValue(480);
     await activity.fill("Night sleep");
     await save.click();
     await expect.element(planned.getByText("8 hours", { exact: true })).toBeVisible();
 
-    await selectDay.selectOptions("0");
+    await choose(selectDay, "Monday");
     await addBlock.click();
     await activity.fill("Coffee");
     await time.fill("06:59");
@@ -170,7 +185,7 @@ it("retains a stale editor draft and protects a block that changed in another pa
   try {
     await addBlock.click();
     await activity.fill("Commute");
-    await category.selectOptions("Travel");
+    await choose(category, "Travel");
     await save.click();
 
     const original = page.getByRole("button", { name: "Commute, Travel, Monday 09:00–10:00" });
@@ -196,7 +211,7 @@ it("retains a stale editor draft and protects a block that changed in another pa
         "The saved block was changed or removed. Keep your draft as a new block or cancel to review the latest week.",
       );
     await editor.getByRole("button", { name: "Keep draft as new block" }).click();
-    await weekday.selectOptions("1");
+    await choose(weekday, "Tuesday");
     await save.click();
     await expect
       .element(page.getByRole("button", { name: "Train, Travel, Monday 09:00–10:00" }))
@@ -229,6 +244,48 @@ it("reports an unreadable week and keeps editing controls hidden until a read su
     await expect.element(addBlock).toBeVisible();
   } finally {
     raw.close();
+    await app.close();
+  }
+});
+
+it("exposes named ui-sdk controls and accepts their changes through the agent API", async () => {
+  await page.viewport(320, 740);
+  const app = mountPlanner();
+  const agent = createAgent();
+  try {
+    await expect.element(addBlock).toBeVisible();
+    const open = await agent.act({ steps: [{ ref: "Add block", action: "press" }] });
+    expect(open.ok, open.error?.message).toBe(true);
+    await expect.element(activity).toBeVisible();
+
+    const visible = agent
+      .snapshot()
+      .filter((entry) => !entry.offPage && entry.component !== "more");
+    for (const entry of visible) expect(entry.label, entry.ref).toBeTruthy();
+    expect(visible.map((entry) => entry.label)).toEqual(
+      expect.arrayContaining([
+        "Activity",
+        "Category",
+        "Weekday",
+        "Start time",
+        "Duration (minutes)",
+        "Save",
+        "Cancel",
+      ]),
+    );
+
+    const change = await agent.act({
+      steps: [
+        { ref: "Activity", action: "setValue", args: ["Practice"] },
+        { ref: "Category", action: "setValue", args: ["Goal"] },
+      ],
+    });
+    expect(change.ok, change.error?.message).toBe(true);
+    await expect.element(activity).toHaveValue("Practice");
+    await expect.element(category).toHaveTextContent("Goal");
+    await editor.getByRole("button", { name: "Cancel" }).click();
+    await expect.element(addBlock).toHaveFocus();
+  } finally {
     await app.close();
   }
 });

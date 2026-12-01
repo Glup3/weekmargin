@@ -1,13 +1,14 @@
 import { DAY_MINUTES, formatRange, WEEKDAYS } from "../core/ideal-week";
 import type { Segment } from "../core/ideal-week";
 import { formatDuration } from "../core/planned-time";
+import { ChoiceField } from "./ChoiceField";
 import { SegmentButton } from "./WeekCalendar";
 import type { OpenBlock } from "./WeekCalendar";
 
 function FreeTime({ start, end }: { start: number; end: number }) {
   return (
-    <li className="agenda-free">
-      <span className="block-time">{formatRange(start, end)}</span>
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2.5 py-2 text-sm text-muted">
+      <span className="text-xs tabular-nums">{formatRange(start, end)}</span>
       <span>{formatDuration(end - start)} unallocated</span>
     </li>
   );
@@ -26,22 +27,19 @@ export function DayAgenda({
 }) {
   const lastEnd = segments.at(-1)?.end ?? 0;
   return (
-    <section className="day-agenda" aria-label="Day agenda">
-      <div className="agenda-header">
-        <label htmlFor="agenda-day">Agenda day</label>
-        <select
-          id="agenda-day"
-          value={day}
-          onChange={(event) => onDayChange(Number(event.target.value))}
-        >
-          {WEEKDAYS.map((name, index) => (
-            <option key={name} value={index}>
-              {name}
-            </option>
-          ))}
-        </select>
+    <section
+      className="grid gap-3 rounded-xl border border-line bg-surface p-3 sm:p-5 calendar:hidden"
+      aria-label="Day agenda"
+    >
+      <div className="sm:max-w-56">
+        <ChoiceField
+          label="Agenda day"
+          options={WEEKDAYS}
+          value={WEEKDAYS[day]}
+          onChange={(value) => onDayChange(WEEKDAYS.indexOf(value))}
+        />
       </div>
-      <ul className="agenda-list">
+      <ul className="grid gap-2">
         {segments.map((segment, index) => {
           const previousEnd = segments[index - 1]?.end ?? 0;
           return (

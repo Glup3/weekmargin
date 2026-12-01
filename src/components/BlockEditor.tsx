@@ -1,4 +1,6 @@
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@ui-sdk/react/dialog";
+import { Field, FieldLabel } from "@ui-sdk/react/field";
+import { Input } from "@ui-sdk/react/input";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { FormEvent, RefObject } from "react";
 import {
@@ -15,10 +17,13 @@ import {
 import type { Block, Category, IdealWeek, WeekChange } from "../core/ideal-week";
 import { StaleWeekError } from "../storage/ideal-week-store";
 
+import { ActionButton } from "./ActionButton";
+import { ChoiceField } from "./ChoiceField";
+
 export type EditorSession = {
   weekday: number;
   block?: Block;
-  trigger: HTMLButtonElement;
+  trigger: HTMLElement;
 };
 
 type EditorProps = {
@@ -31,7 +36,7 @@ type EditorProps = {
 
 export function BlockEditor({ session, fallbackFocus, onClose, onCommit, onReload }: EditorProps) {
   const operation = useRef(false);
-  const trigger = useRef<HTMLButtonElement>(null);
+  const trigger = useRef<HTMLElement>(null);
 
   useLayoutEffect(() => {
     if (session) trigger.current = session.trigger;
@@ -47,7 +52,7 @@ export function BlockEditor({ session, fallbackFocus, onClose, onCommit, onReloa
       }}
     >
       <DialogContent
-        className="block-editor"
+        className="fixed inset-0 m-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-lg overflow-auto rounded-2xl border border-line bg-surface p-4 text-ink shadow-xl backdrop:bg-ink/60 sm:p-6"
         initialFocus="#block-activity"
         finalFocus={() =>
           trigger.current?.getClientRects().length ? trigger.current : fallbackFocus()
@@ -95,6 +100,9 @@ function sameBlock(previous: Block, current: Block | undefined): boolean {
     current.duration === previous.duration
   );
 }
+
+const inputClasses =
+  "min-h-11 w-full min-w-0 rounded-lg border border-control bg-surface p-2 text-base font-normal text-ink aria-invalid:border-danger";
 
 type Issue = { message: string; field?: "activity" | "time" | "duration" };
 type Recovery = "stale" | "changed" | null;
@@ -266,35 +274,27 @@ function EditorForm({
     issue?.field === field ? { "aria-invalid": true, "aria-describedby": "editor-error" } : {};
 
   const reloadButton = recovery === "stale" && (
-    <button
-      type="button"
-      className="button"
-      ref={recoveryButton}
-      aria-disabled={pending}
-      onClick={() => void reload()}
-    >
+    <ActionButton ref={recoveryButton} disabled={pending} onClick={() => void reload()}>
       Load latest week
-    </button>
+    </ActionButton>
   );
 
   return (
     <>
-      <DialogTitle>{title}</DialogTitle>
+      <DialogTitle className="text-2xl font-semibold tracking-tight">{title}</DialogTitle>
       {confirming && block ? (
         <>
-          <DialogDescription className="editor-description">
+          <DialogDescription className="mt-2 text-sm text-muted wrap-anywhere">
             Remove <strong>{block.activity}</strong> from your ideal week?
           </DialogDescription>
-          <p role="alert" className="editor-message">
+          <p role="alert" className="my-2 text-sm font-medium text-danger wrap-anywhere empty:m-0">
             {issue?.message}
           </p>
-          <div className="editor-actions">
+          <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
             {reloadButton}
-            <button
-              type="button"
-              className="button"
+            <ActionButton
               ref={keepBlock}
-              aria-disabled={pending}
+              disabled={pending}
               onClick={() => {
                 if (operation.current) return;
                 if (!recovery) restoreAfterConfirm.current = "delete";
@@ -303,83 +303,73 @@ function EditorForm({
               }}
             >
               Keep block
-            </button>
-            <button
+            </ActionButton>
+            <ActionButton
               type="button"
-              className="button button-danger"
-              aria-disabled={pending || Boolean(recovery)}
+              variant="danger"
+              data-agent-confirm="Deletes this block from the ideal week."
+              disabled={pending || Boolean(recovery)}
               onClick={() => void commit({ kind: "delete", id: block.id })}
             >
               Delete block
-            </button>
+            </ActionButton>
           </div>
         </>
       ) : (
         <>
           {mode === "duplicate" && (
-            <DialogDescription className="editor-description">
+            <DialogDescription className="mt-2 text-sm text-muted wrap-anywhere">
               Choose a day or time for the new block.
             </DialogDescription>
           )}
-          <form onSubmit={save} autoComplete="off" noValidate className="editor-form">
-            <div className="editor-field">
-              <label htmlFor="block-activity">Activity</label>
-              <input
+          <form onSubmit={save} autoComplete="off" noValidate className="mt-4 grid gap-3">
+            <Field className="grid min-w-0 content-start gap-1.5 text-sm font-semibold">
+              <FieldLabel>Activity</FieldLabel>
+              <Input
                 id="block-activity"
+                className={inputClasses}
                 ref={activityInput}
                 required
                 maxLength={MAX_ACTIVITY_LENGTH}
                 value={draft.activity}
                 readOnly={pending}
-                onChange={(event) => update("activity", event.target.value)}
+                onValueChange={(value) => update("activity", value)}
                 {...fieldError("activity")}
               />
-            </div>
-            <div className="editor-fields">
-              <div className="editor-field">
-                <label htmlFor="block-category">Category</label>
-                <select
-                  id="block-category"
-                  value={draft.category}
-                  disabled={pending}
-                  onChange={(event) => update("category", event.target.value as Category)}
-                >
-                  {CATEGORIES.map((category) => (
-                    <option key={category}>{category}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="editor-field">
-                <label htmlFor="block-weekday">Weekday</label>
-                <select
-                  id="block-weekday"
-                  value={draft.weekday}
-                  disabled={pending}
-                  onChange={(event) => update("weekday", Number(event.target.value))}
-                >
-                  {WEEKDAYS.map((day, value) => (
-                    <option value={value} key={day}>
-                      {day}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="editor-field">
-                <label htmlFor="block-time">Start time</label>
-                <input
+            </Field>
+            <div className="grid gap-3 min-[25rem]:grid-cols-2">
+              <ChoiceField
+                label="Category"
+                options={CATEGORIES}
+                value={draft.category}
+                disabled={pending}
+                onChange={(value) => update("category", value)}
+              />
+              <ChoiceField
+                label="Weekday"
+                options={WEEKDAYS}
+                value={WEEKDAYS[draft.weekday]}
+                disabled={pending}
+                onChange={(value) => update("weekday", WEEKDAYS.indexOf(value))}
+              />
+              <Field className="grid min-w-0 content-start gap-1.5 text-sm font-semibold">
+                <FieldLabel>Start time</FieldLabel>
+                <Input
                   id="block-time"
+                  className={inputClasses}
                   type="time"
                   required
                   value={draft.time}
                   readOnly={pending}
-                  onChange={(event) => update("time", event.target.value)}
+                  onValueChange={(value) => update("time", value)}
                   {...fieldError("time")}
                 />
-              </div>
-              <div className="editor-field">
-                <label htmlFor="block-duration">Duration (minutes)</label>
-                <input
+              </Field>
+              <Field className="grid min-w-0 content-start gap-1.5 text-sm font-semibold">
+                <FieldLabel>Duration (minutes)</FieldLabel>
+                <Input
                   id="block-duration"
+                  className={inputClasses}
                   type="number"
                   inputMode="numeric"
                   min={1}
@@ -387,35 +377,33 @@ function EditorForm({
                   required
                   value={draft.duration}
                   readOnly={pending}
-                  onChange={(event) => update("duration", event.target.value)}
+                  onValueChange={(value) => update("duration", value)}
                   {...fieldError("duration")}
                 />
-              </div>
+              </Field>
             </div>
-            <p id="editor-error" role="alert" className="editor-message">
+            <p
+              id="editor-error"
+              role="alert"
+              className="my-2 text-sm font-medium text-danger wrap-anywhere empty:m-0"
+            >
               {issue?.message}
             </p>
             {reloadButton}
             {recovery === "changed" && (
-              <button type="button" className="button" ref={recoveryButton} onClick={keepDraft}>
+              <ActionButton ref={recoveryButton} onClick={keepDraft}>
                 Keep draft as new block
-              </button>
+              </ActionButton>
             )}
-            <div className="editor-actions">
+            <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
               {block && !recovery && (
-                <div className="editor-secondary">
-                  <button
-                    type="button"
-                    className="button button-quiet"
-                    aria-disabled={pending}
-                    onClick={duplicate}
-                  >
+                <div className="mr-auto flex flex-wrap gap-1">
+                  <ActionButton variant="quiet" disabled={pending} onClick={duplicate}>
                     Duplicate
-                  </button>
-                  <button
-                    type="button"
-                    className="button button-quiet"
-                    aria-disabled={pending}
+                  </ActionButton>
+                  <ActionButton
+                    variant="quiet"
+                    disabled={pending}
                     ref={deleteButton}
                     onClick={() => {
                       if (operation.current) return;
@@ -424,19 +412,15 @@ function EditorForm({
                     }}
                   >
                     Delete
-                  </button>
+                  </ActionButton>
                 </div>
               )}
-              <button type="button" className="button" aria-disabled={pending} onClick={cancel}>
+              <ActionButton disabled={pending} onClick={cancel}>
                 Cancel
-              </button>
-              <button
-                type="submit"
-                className="button button-primary"
-                aria-disabled={pending || Boolean(recovery)}
-              >
+              </ActionButton>
+              <ActionButton type="submit" variant="primary" disabled={pending || Boolean(recovery)}>
                 Save
-              </button>
+              </ActionButton>
             </div>
           </form>
         </>

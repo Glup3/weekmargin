@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ActionButton } from "./components/ActionButton";
 import { BlockEditor } from "./components/BlockEditor";
 import type { EditorSession } from "./components/BlockEditor";
 import { DayAgenda } from "./components/DayAgenda";
@@ -35,12 +36,12 @@ export function App({ store = defaultStore }: { store?: IdealWeekStore }) {
     };
   }, [store, loadAttempt]);
 
-  function add(weekday: number, trigger: HTMLButtonElement) {
+  function add(weekday: number, trigger: HTMLElement) {
     setNotice("");
     setSession({ weekday, trigger });
   }
 
-  function open(segment: Segment, trigger: HTMLButtonElement) {
+  function open(segment: Segment, trigger: HTMLElement) {
     setNotice("");
     setSession({ weekday: segment.weekday, block: segment.block, trigger });
   }
@@ -68,59 +69,60 @@ export function App({ store = defaultStore }: { store?: IdealWeekStore }) {
   }
 
   return (
-    <div className="app-shell">
-      <header className="site-header">
-        <span className="wordmark">Weekmargin</span>
+    <div className="mx-auto max-w-[90rem] px-4 sm:px-8">
+      <header className="flex min-h-16 items-center border-b border-line">
+        <span className="text-lg font-bold tracking-tight text-accent">Weekmargin</span>
       </header>
       <main>
-        <div className="week-heading">
-          <h1>Ideal week</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-7 pb-4 sm:pt-10">
+          <h1 className="text-4xl leading-tight font-semibold tracking-tight sm:text-5xl">
+            Ideal week
+          </h1>
           {week && (
-            <button
-              type="button"
-              className="button button-primary"
+            <ActionButton
+              variant="primary"
               aria-haspopup="dialog"
               ref={addButton}
               onClick={(event) => add(day, event.currentTarget)}
             >
               <span aria-hidden="true">+</span> Add block
-            </button>
+            </ActionButton>
           )}
         </div>
-        <p role="status" className="week-notice">
+        <p role="status" className="mb-4 text-sm text-muted empty:m-0">
           {notice}
         </p>
         {week ? (
           <>
             {week.blocks.length === 0 && (
-              <p className="empty-week">Your week is empty. Add a block to start planning.</p>
+              <p className="mb-4 text-sm text-muted">
+                Your week is empty. Add a block to start planning.
+              </p>
             )}
             <WeekCalendar days={days} onAdd={add} onOpen={open} />
             <DayAgenda day={day} segments={days[day]} onDayChange={setDay} onOpen={open} />
             <PlannedTime blocks={week.blocks} />
           </>
         ) : loadFailed ? (
-          <div className="load-panel">
+          <div className="grid justify-items-start gap-4 rounded-xl border border-line bg-surface p-5">
             <p role="alert">
               Your ideal week could not be loaded. Check that browser storage is available and try
               again.
             </p>
-            <button
-              type="button"
-              className="button"
+            <ActionButton
               onClick={() => {
                 setLoadFailed(false);
                 setLoadAttempt((attempt) => attempt + 1);
               }}
             >
               Try loading again
-            </button>
+            </ActionButton>
           </div>
         ) : (
           <p role="status">Loading your ideal week…</p>
         )}
       </main>
-      <footer className="site-footer">
+      <footer className="my-7 text-sm text-muted">
         Your plan is saved in this browser profile. Clearing browser data can remove it.
       </footer>
       <BlockEditor
