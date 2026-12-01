@@ -1,0 +1,37 @@
+{
+  "name": "weekmargin",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "fmt": "vp fmt",
+    "check": "vp check",
+    "test": "vp test run",
+    "build": "vp build",
+    "preview": "vp preview"
+  },
+  "dependencies": {
+    "@ui-sdk/core": "0.1.0-beta.23",
+    "@ui-sdk/react": "0.1.0-beta.23",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "@vitest/browser-playwright": "5.1.1",
+    "dexie": "4.4.7",
+    "playwright": "1.65.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.0.2",
+    "vite-plus": "1.8.0"
+  },
+  "engines": {
+    "node": "26.14.0"
+  },
+  "packageManager": "pnpm@12.25.1"
+}
