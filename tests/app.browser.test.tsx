@@ -100,12 +100,14 @@ it("edits a week on desktop with named controls, keyboard focus, overlap correct
     await copy.click();
     await time.fill("10:00");
     await save.click();
+    await expect.element(addBlock).toHaveFocus();
     const moved = page.getByRole("button", { name: "French, Goal, Tuesday 10:00–10:20" });
     await expect.element(french).toBeVisible();
     await expect.element(planned.getByText("40 minutes", { exact: true })).toBeVisible();
     const breakdown = planned.getByRole("button", { name: "Goal, 40 minutes planned" });
     await expect.element(breakdown).toHaveAttribute("aria-expanded", "false");
     breakdown.element().focus();
+    await expect.element(breakdown).toHaveFocus();
     await userEvent.keyboard("{Enter}");
     await expect.element(breakdown).toHaveAttribute("aria-expanded", "true");
     await expect.element(planned.getByText("French", { exact: true })).toBeVisible();
