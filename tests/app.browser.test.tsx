@@ -291,3 +291,46 @@ it("exposes named ui-sdk controls and accepts their changes through the agent AP
     await app.close();
   }
 });
+
+it("saves an overnight sleep block when randomUUID is unavailable", async () => {
+  await page.viewport(420, 740);
+  const app = mountPlanner();
+  const original = Object.getOwnPropertyDescriptor(crypto, "randomUUID");
+  Object.defineProperty(crypto, "randomUUID", { configurable: true, value: undefined });
+  try {
+    await addBlock.click();
+    await activity.fill("Sleep");
+    await choose(category, "Rest");
+    await time.fill("23:00");
+    await duration.fill("480");
+    await save.click();
+
+    await expect
+      .element(page.getByRole("button", { name: "Sleep, Rest, Monday 23:00–24:00" }))
+      .toBeVisible();
+    await expect.element(planned.getByText("8 hours", { exact: true })).toBeVisible();
+    const saved = await app.store.load();
+    expect(saved.revision).toBeTruthy();
+    expect(saved.blocks).toMatchObject([
+      { activity: "Sleep", category: "Rest", start: 1380, duration: 480 },
+    ]);
+  } finally {
+    if (original) Object.defineProperty(crypto, "randomUUID", original);
+    else Reflect.deleteProperty(crypto, "randomUUID");
+    await app.close();
+  }
+});
+
+it("gives the native time control a full row in the editor", async () => {
+  await page.viewport(420, 740);
+  const app = mountPlanner();
+  try {
+    await addBlock.click();
+    const timeBounds = time.element().getBoundingClientRect();
+    const durationBounds = duration.element().getBoundingClientRect();
+    expect(timeBounds.bottom).toBeLessThan(durationBounds.top);
+    expect(timeBounds.width).toBeGreaterThan(300);
+  } finally {
+    await app.close();
+  }
+});

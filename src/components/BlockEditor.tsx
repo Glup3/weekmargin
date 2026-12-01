@@ -15,6 +15,7 @@ import {
   WEEKDAYS,
 } from "../core/ideal-week";
 import type { Block, Category, IdealWeek, WeekChange } from "../core/ideal-week";
+import { createLocalId } from "../core/local-id";
 import { StaleWeekError } from "../storage/ideal-week-store";
 
 import { ActionButton } from "./ActionButton";
@@ -203,7 +204,7 @@ function EditorForm({
       void commit({
         kind: block ? "edit" : "add",
         block: {
-          id: block?.id ?? crypto.randomUUID(),
+          id: block?.id ?? createLocalId(),
           activity,
           category: draft.category,
           weekday: draft.weekday,
@@ -352,36 +353,36 @@ function EditorForm({
                 disabled={pending}
                 onChange={(value) => update("weekday", WEEKDAYS.indexOf(value))}
               />
-              <Field className="grid min-w-0 content-start gap-1.5 text-sm font-semibold">
-                <FieldLabel>Start time</FieldLabel>
-                <Input
-                  id="block-time"
-                  className={inputClasses}
-                  type="time"
-                  required
-                  value={draft.time}
-                  readOnly={pending}
-                  onValueChange={(value) => update("time", value)}
-                  {...fieldError("time")}
-                />
-              </Field>
-              <Field className="grid min-w-0 content-start gap-1.5 text-sm font-semibold">
-                <FieldLabel>Duration (minutes)</FieldLabel>
-                <Input
-                  id="block-duration"
-                  className={inputClasses}
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={WEEK_MINUTES}
-                  required
-                  value={draft.duration}
-                  readOnly={pending}
-                  onValueChange={(value) => update("duration", value)}
-                  {...fieldError("duration")}
-                />
-              </Field>
             </div>
+            <Field className="grid min-w-0 content-start gap-1.5 text-sm font-semibold">
+              <FieldLabel>Start time</FieldLabel>
+              <Input
+                id="block-time"
+                className={inputClasses}
+                type="time"
+                required
+                value={draft.time}
+                readOnly={pending}
+                onValueChange={(value) => update("time", value)}
+                {...fieldError("time")}
+              />
+            </Field>
+            <Field className="grid min-w-0 content-start gap-1.5 text-sm font-semibold">
+              <FieldLabel>Duration (minutes)</FieldLabel>
+              <Input
+                id="block-duration"
+                className={inputClasses}
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={WEEK_MINUTES}
+                required
+                value={draft.duration}
+                readOnly={pending}
+                onValueChange={(value) => update("duration", value)}
+                {...fieldError("duration")}
+              />
+            </Field>
             <p
               id="editor-error"
               role="alert"

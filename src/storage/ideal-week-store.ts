@@ -2,6 +2,8 @@ import Dexie from "dexie";
 import { applyChange, emptyWeek, validateSavedWeek } from "../core/ideal-week";
 import type { IdealWeek, WeekChange } from "../core/ideal-week";
 
+import { createLocalId } from "../core/local-id";
+
 const DATABASE_NAME = "weekmargin";
 
 export class StaleWeekError extends Error {}
@@ -27,7 +29,7 @@ export function createIdealWeekStore(databaseName = DATABASE_NAME) {
 
         const next: IdealWeek = {
           ...saved,
-          revision: crypto.randomUUID(),
+          revision: createLocalId(),
           blocks: applyChange(saved.blocks, change),
         };
         await weeks.put(next);
