@@ -20,6 +20,7 @@ export default defineConfig({
     ignorePatterns: ["docs/**", "pnpm-lock.yaml"],
   },
   lint: {
+    jsPlugins: ["@shadcn/lint"],
     options: {
       typeAware: true,
       typeCheck: true,
