@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weekmargin · Clickable prototype</title>
+<style>
+  :root { font-family: system-ui, sans-serif; color-scheme: light; }
+  body { margin: 0; }
+  #weekmargin {
+    --ink: light-dark(#242b24, #eef1e8);
+    --quiet: light-dark(#576157, #b2bcb0);
+    --paper: light-dark(#fcfdf9, #1d231f);
+    --soft: light-dark(#f0f3eb, #272f29);
+    --edge: light-dark(#dce3d8, #3a463d);
+    --brand: light-dark(#27513d, #bfe0be);
+    --on-brand: light-dark(#fff, #172b1e);
+    --work: light-dark(#e2eae2, #34473d);
+    --goals: light-dark(#f0e5f6, #49384f);
+    --hobbies: light-dark(#f7e8d1, #4b3b29);
+    --routine: light-dark(#e9edcc, #3d452b);
+    --travel: light-dark(#e1ebf5, #30465a);
+    --buffer: light-dark(#ecede8, #343934);
+    --appointment: light-dark(#f8e1de, #573631);
+    --unit: 40px;
+    color: var(--ink);
+    max-width: 1200px;
+    margin-inline: auto;
+  }
+  #weekmargin *, #weekmargin *::before, #weekmargin *::after { box-sizing: border-box; }
+  #weekmargin [hidden] { display: none !important; }
+  #weekmargin :is(h1,h2,h3,p) { margin: 0; }
+  #weekmargin button { font: inherit; color: inherit; cursor: pointer; }
+  #weekmargin :focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+  #wm-header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; border-bottom: 1px solid var(--edge); padding-block: .6rem; }
+  .wm-wordmark { display: inline-flex; align-items: center; gap: .55rem; font-weight: 750; letter-spacing: -.025em; }
+  .wm-mark { width: 25px; aspect-ratio: 1; background: var(--brand); color: var(--on-brand); border-radius: 7px; display: grid; place-items: center; }
+  .wm-mark::before { content: ''; width: 11px; height: 12px; border: 1.5px solid currentColor; border-radius: 2px; box-shadow: inset 0 3px currentColor; }
+  #wm-nav, .wm-actions, .wm-key { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+  #weekmargin .wm-btn { background: var(--paper); border: 1px solid var(--edge); border-radius: 8px; padding: .5rem .72rem; font-size: .85rem; font-weight: 600; min-height: 36px; }
+  #weekmargin .wm-btn[aria-pressed="true"], #weekmargin .wm-btn:hover { background: var(--soft); }
+  #weekmargin .wm-primary, #weekmargin .wm-primary:hover { background: var(--brand); color: var(--on-brand); border-color: var(--brand); }
+  #weekmargin .wm-nav-btn { border-color: transparent; background: transparent; }
+  #wm-main { padding-top: 1rem; }
+  .wm-toolbar { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: .75rem; margin-bottom: .85rem; }
+  #wm-title { font-size: clamp(1.6rem, 3.5vw, 2rem); font-weight: 680; letter-spacing: -.055em; line-height: 1.1; }
+  .wm-subtitle, .wm-secondary { color: var(--quiet); font-size: .83rem; }
+  #weekmargin .wm-subtitle { margin-top: .3rem; }
+  .wm-board { border: 1px solid var(--edge); border-radius: 12px; background: var(--paper); }
+  .wm-grid { display: grid; grid-template-columns: 43px repeat(7, minmax(0, 1fr)); }
+  .wm-day-heading { min-width: 0; text-align: center; padding: 8px 2px; border-bottom: 1px solid var(--edge); }
+  .wm-day-heading strong, .wm-day-heading small { display: block; }
+  .wm-day-heading strong { font-size: .84rem; }
+  .wm-day-heading small { color: var(--quiet); font-size: .68rem; white-space: nowrap; }
+  .wm-today { background: var(--soft); color: var(--brand); }
+  .wm-axis { position: relative; }
+  .wm-axis span { position: absolute; right: 7px; padding-top: 3px; font-size: .69rem; color: var(--quiet); font-variant-numeric: tabular-nums; }
+  .wm-lane { position: relative; height: calc(var(--unit) * 14); border-left: 1px solid var(--edge); background-image: repeating-linear-gradient(to bottom, transparent 0 calc(var(--unit) - 1px), var(--edge) calc(var(--unit) - 1px) var(--unit)); }
+  .wm-lane.wm-today { background-color: color-mix(in srgb, var(--soft) 58%, var(--paper)); }
+  .wm-work { --event: var(--work); }
+  .wm-goals { --event: var(--goals); }
+  .wm-hobbies { --event: var(--hobbies); }
+  .wm-routine { --event: var(--routine); }
+  .wm-travel { --event: var(--travel); }
+  .wm-buffer { --event: var(--buffer); }
+  .wm-appointment { --event: var(--appointment); }
+  #weekmargin .wm-block { background: var(--event); border: 0; text-align: left; }
+  #weekmargin .wm-block:hover { box-shadow: inset 0 0 0 1px var(--quiet); }
+  #weekmargin .wm-grid-block { position: absolute; left: 3px; right: 3px; top: var(--top); height: var(--length); overflow: hidden; border-radius: 4px; padding: 0 4px; display: flex; flex-direction: column; align-items: start; justify-content: start; font-size: .73rem; line-height: 1.2; }
+  .wm-grid-block strong { display: block; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }
+  .wm-grid-block small { color: var(--quiet); font-size: .67rem; white-space: nowrap; }
+  #weekmargin .wm-grid-block:not(.wm-short) { padding-top: 4px; }
+  .wm-key { color: var(--quiet); padding: .7rem .3rem .1rem; gap: .4rem .8rem; font-size: .75rem; }
+  .wm-key span { display: inline-flex; align-items: center; gap: .32rem; }
+  .wm-key i { width: 11px; height: 11px; border-radius: 3px; background: var(--event); border: 1px solid var(--edge); }
+  .wm-agenda { padding: .7rem; }
+  .wm-day-picker { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; margin-bottom: .7rem; }
+  #weekmargin .wm-day-picker button { padding: .25rem 0; min-height: 44px; font-size: .72rem; }
+  .wm-day-picker strong { display: block; }
+  .wm-agenda-list { display: grid; gap: .35rem; }
+  #weekmargin .wm-agenda-block { padding: .6rem .65rem; min-height: 44px; border-radius: 6px; display: grid; grid-template-columns: 6.7rem 1fr; gap: .25rem; align-items: center; font-size: .82rem; }
+  .wm-agenda-time { color: var(--quiet); font-size: .77rem; font-variant-numeric: tabular-nums; }
+  #wm-review, #wm-stats { padding: .85rem; margin-bottom: .85rem; }
+  #wm-review h2 { font-size: 1.05rem; }
+  .wm-diff, .wm-totals { list-style: none; padding: 0; margin: .55rem 0 .7rem; }
+  .wm-diff li, .wm-totals li { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; column-gap: .55rem; border-top: 1px solid var(--edge); padding: .5rem 0; font-size: .86rem; }
+  .wm-diff li:last-child, .wm-totals li:last-child { border-bottom: 1px solid var(--edge); }
+  .wm-total-bar { display: flex; border-radius: 6px; overflow: hidden; height: 14px; background: var(--soft); margin-top: .85rem; }
+  .wm-total-bar span { background: var(--event, var(--soft)); }
+  #wm-feedback { color: var(--brand); font-size: .82rem; margin-bottom: .6rem; }
+  #wm-feedback:empty { display: none; }
+  #weekmargin dialog { background: var(--paper); color: var(--ink); width: min(390px, calc(100% - 24px)); border: 1px solid var(--edge); border-radius: 12px; padding: 1rem; }
+  #weekmargin dialog::backdrop { background: rgb(18 25 21 / 47%); }
+  #weekmargin dialog h2 { font-size: 1.12rem; }
+  #weekmargin dialog p { margin-block: .55rem .85rem; font-size: .88rem; }
+  @media (prefers-color-scheme: dark) { :root { color-scheme: dark; } }
+  @media (max-width: 650px) {
+    #wm-mode { display: none; }
+    #weekmargin .wm-btn { min-height: 44px; }
+    #weekmargin .wm-nav-btn { padding-inline: .5rem; }
+  }
+  @media (pointer: coarse) {
+    #weekmargin .wm-btn { min-height: 44px; }
+  }
+</style>
+</head>
+<body>
+<div id="weekmargin">
+  <header id="wm-header">
+    <div class="wm-wordmark"><span class="wm-mark" aria-hidden="true"></span>Weekmargin</div>
+    <nav id="wm-nav" aria-label="Planner">
+      <button class="wm-btn wm-nav-btn" data-page="week" aria-current="page" aria-pressed="true">This week</button>
+      <button class="wm-btn wm-nav-btn" data-page="ideal">Ideal week</button>
+      <button class="wm-btn wm-nav-btn" data-page="stats">Planned time</button>
+    </nav>
+  </header>
+  <main id="wm-main">
+    <div class="wm-toolbar">
+      <div>
+        <h1 id="wm-title" tabindex="-1">This week</h1>
+        <p id="wm-subtitle" class="wm-subtitle">7–13 Sep 2026</p>
+      </div>
+      <div class="wm-actions">
+        <button id="wm-mode" class="wm-btn" type="button" aria-pressed="false">Day agenda</button>
+        <button id="wm-appointment" class="wm-btn wm-primary" type="button">+ Add appointment</button>
+      </div>
+    </div>
+    <p id="wm-feedback" role="status"></p>
+    <section id="wm-review" class="wm-board" aria-labelledby="wm-review-title" hidden>
+      <h2 tabindex="-1" id="wm-review-title">Review changes</h2>
+      <p class="wm-subtitle">Wednesday, 9 September</p>
+      <ul class="wm-diff">
+        <li><strong>Dentist added</strong><span>17:00–17:45</span></li>
+        <li><strong>French moved</strong><span>17:00 → 17:45</span></li>
+        <li><strong>Guitar deferred</strong><span class="wm-secondary">No other suitable slot this week</span></li>
+      </ul>
+      <div class="wm-actions">
+        <button id="wm-apply" class="wm-btn wm-primary" type="button">Apply to this week</button>
+        <button id="wm-discard" class="wm-btn" type="button">Discard</button>
+      </div>
+    </section>
+    <section id="wm-schedule" aria-label="Schedule"></section>
+    <section id="wm-stats" class="wm-board" aria-label="Time totals" hidden>
+      <div class="wm-actions" aria-label="Plan for totals">
+        <button class="wm-btn" data-stats="week" aria-pressed="true">This week</button>
+        <button class="wm-btn" data-stats="ideal" aria-pressed="false">Ideal week</button>
+      </div>
+      <div id="wm-totals"></div>
+    </section>
+  </main>
+  <dialog id="wm-dialog" aria-labelledby="wm-dialog-title">
+    <h2 id="wm-dialog-title"></h2>
+    <p id="wm-dialog-description"></p>
+    <div class="wm-actions">
+      <button id="wm-preview" class="wm-btn wm-primary" type="button">Preview changes</button>
+      <form method="dialog"><button class="wm-btn" id="wm-close" value="cancel">Cancel</button></form>
+    </div>
+  </dialog>
+</div>
+<script>
+(() => {
+  const root = document.getElementById('weekmargin');
+  const get = id => document.getElementById('wm-' + id);
+  const days = [
+    ['Mon', 'Monday', 'Office'], ['Tue', 'Tuesday', 'Home office'],
+    ['Wed', 'Wednesday', 'City day'], ['Thu', 'Thursday', 'Home office'],
+    ['Fri', 'Friday', 'Office'], ['Sat', 'Saturday', ''], ['Sun', 'Sunday', '']
+  ];
+  const labels = {
+    work: 'Work', goals: 'Goals', hobbies: 'Hobbies', routine: 'Routines',
+    travel: 'Travel', buffer: 'Buffer', appointment: 'Appointments'
+  };
+  const time = minutes => String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');
+  const block = (id, name, category, start, end) => ({ id, name, category, start, end });
+  const work = (day, end = 1020) => block('work-' + day, 'Work', 'work', 540, end);
+  const french = (id, start) => block(id, 'French', 'goals', start, start + 30);
+  const original = [
+    [work(0), french('french-mon', 1110), block('walk', 'Walk', 'routine', 1170, 1230)],
+    [work(1), block('groceries', 'Groceries', 'routine', 1065, 1110)],
+    [work(2, 990), french('french-wed', 1020), block('guitar', 'Guitar', 'hobbies', 1065, 1110),
+      block('dinner', 'Dinner', 'routine', 1110, 1145), block('to-sports', 'Travel to sports', 'travel', 1145, 1170),
+      block('sports', 'Sports', 'hobbies', 1170, 1230), block('home', 'Travel home', 'travel', 1230, 1270),
+      block('gap', 'Protected gap', 'buffer', 1270, 1290)],
+    [work(3), block('reading', 'Reading', 'hobbies', 1140, 1200)],
+    [work(4), french('french-fri', 1095)],
+    [block('market', 'Market', 'routine', 600, 660), block('hike', 'Hike', 'hobbies', 840, 990)],
+    [block('meal-prep', 'Meal prep', 'routine', 960, 1050)]
+  ];
+  const dentist = block('dentist', 'Dentist', 'appointment', 1020, 1065);
+  const mobile = matchMedia('(max-width: 650px)');
+  const state = { page: 'week', stats: 'week', day: 2, agenda: false, applied: false, proposal: false };
+  const hours = 14;
+  const start = 480;
+  let dialogTrigger;
+
+  function schedule(ideal, preview = false) {
+    if (ideal || !(state.applied || preview)) return original;
+    return original.map((events, day) => day === 2
+      ? [events[0], dentist, french('french-wed', 1065), ...events.slice(3)]
+      : events);
+  }
+  function eventButton(event, day, agenda) {
+    const range = time(event.start) + '–' + time(event.end);
+    const short = event.end - event.start < 60;
+    const gridLabel = { 'to-sports': 'Travel', gap: 'Buffer' }[event.id] || event.name;
+    const geometry = agenda ? '' : ' style="--top:calc(var(--unit) * ' + ((event.start - start) / 60) +
+      ');--length:calc(var(--unit) * ' + ((event.end - event.start) / 60) + ' - 1px)"';
+    const content = agenda ? '<span class="wm-agenda-time">' + range + '</span><strong>' + event.name + '</strong>'
+      : '<strong>' + gridLabel + '</strong>' + (short ? '' : '<small>' + range + '</small>');
+    return '<button type="button" class="wm-block wm-' + event.category + (agenda ? ' wm-agenda-block' : ' wm-grid-block') +
+      (short ? ' wm-short' : '') + '" data-event="' + event.id + '" data-day="' + day + '" aria-label="' +
+      event.name + ', ' + days[day][1] + ', ' + range + '"' + geometry + '>' + content + '</button>';
+  }
+  function renderSchedule() {
+    const ideal = state.page === 'ideal';
+    const plan = schedule(ideal, state.proposal);
+    const key = Object.entries(labels).filter(([category]) => plan.some(events => events.some(event => event.category === category)))
+      .map(([category, label]) => '<span><i class="wm-' + category + '" aria-hidden="true"></i>' + label + '</span>').join('');
+    if (state.agenda || mobile.matches) {
+      get('schedule').innerHTML = '<div class="wm-board wm-agenda"><div class="wm-day-picker" aria-label="Day">' +
+        days.map(([short, full], day) => '<button class="wm-btn" data-select-day="' + day + '" aria-label="' + full +
+          ', September ' + (day + 7) + '" aria-pressed="' + (state.day === day) + '">' + short +
+          '<strong>' + (day + 7) + '</strong></button>').join('') +
+        '</div><div class="wm-agenda-list">' + plan[state.day].map(event => eventButton(event, state.day, true)).join('') + '</div></div>';
+    } else {
+      const axis = Array.from({ length: hours }, (_, hour) => '<span style="top:calc(var(--unit) * ' + hour + ')">' + time(start + hour * 60) + '</span>').join('');
+      get('schedule').innerHTML = '<div class="wm-board wm-grid"><div class="wm-day-heading" aria-hidden="true"></div>' +
+        days.map(([short, , type], day) => '<div class="wm-day-heading' + (!ideal && day === 2 ? ' wm-today' : '') + '"><strong>' +
+          short + (ideal ? '' : ' ' + (day + 7)) + '</strong><small>' + (type || '&nbsp;') + '</small></div>').join('') +
+        '<div class="wm-axis" aria-hidden="true">' + axis + '</div>' +
+        plan.map((events, day) => '<div class="wm-lane' + (!ideal && day === 2 ? ' wm-today' : '') + '">' +
+          events.map(event => eventButton(event, day, false)).join('') + '</div>').join('') + '</div>';
+    }
+    get('schedule').insertAdjacentHTML('beforeend', '<div class="wm-key" aria-label="Schedule categories">' + key + '</div>');
+  }
+  function renderStats() {
+    const totals = {};
+    for (const event of schedule(state.stats === 'ideal').flat()) {
+      totals[event.category] = (totals[event.category] || 0) + event.end - event.start;
+    }
+    const available = 7 * hours * 60;
+    const allocated = Object.values(totals).reduce((sum, minutes) => sum + minutes, 0);
+    const rows = [...Object.entries(labels).filter(([category]) => totals[category]), ['free', 'Unallocated']];
+    totals.free = available - allocated;
+    const duration = minutes => [Math.floor(minutes / 60) + ' h', minutes % 60 ? minutes % 60 + ' min' : ''].filter(Boolean).join(' ');
+    get('totals').innerHTML = '<div class="wm-total-bar" aria-hidden="true">' + rows.map(([category]) =>
+      '<span class="wm-' + category + '" style="width:' + (totals[category] / available * 100) + '%"></span>').join('') +
+      '</div><ul class="wm-totals">' + rows.map(([category, label]) =>
+      '<li><strong>' + label + '</strong><span>' + duration(totals[category]) + '</span></li>').join('') + '</ul>';
+    root.querySelectorAll('[data-stats]').forEach(button => button.setAttribute('aria-pressed', button.dataset.stats === state.stats));
+  }
+  function render() {
+    const week = state.page === 'week';
+    const stats = state.page === 'stats';
+    get('title').textContent = { week: 'This week', ideal: 'Ideal week', stats: 'Planned time' }[state.page];
+    get('subtitle').textContent = { week: '7–13 Sep 2026', ideal: 'Your reusable weekly routine', stats: '7 days · 08:00–22:00' }[state.page];
+    get('appointment').hidden = !week || state.applied || state.proposal;
+    get('mode').hidden = stats;
+    get('mode').textContent = state.agenda ? 'Week calendar' : 'Day agenda';
+    get('mode').setAttribute('aria-pressed', state.agenda);
+    get('stats').hidden = !stats;
+    get('schedule').hidden = stats;
+    get('review').hidden = !week || !state.proposal;
+    root.querySelectorAll('[data-page]').forEach(button => {
+      const current = button.dataset.page === state.page;
+      button.setAttribute('aria-pressed', current);
+      if (current) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    });
+    if (stats) renderStats();
+    else renderSchedule();
+  }
+  function openDialog(title, description, appointment) {
+    dialogTrigger = document.activeElement;
+    get('dialog-title').textContent = title;
+    get('dialog-description').textContent = description;
+    get('preview').hidden = !appointment;
+    get('close').textContent = appointment ? 'Cancel' : 'Close';
+    get('dialog').showModal();
+  }
+  root.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (button.dataset.page) {
+      state.page = button.dataset.page;
+      get('feedback').textContent = '';
+      render();
+    } else if (button.dataset.stats) {
+      state.stats = button.dataset.stats;
+      renderStats();
+    } else if (button.dataset.selectDay) {
+      state.day = Number(button.dataset.selectDay);
+      renderSchedule();
+      root.querySelector('[data-select-day="' + state.day + '"]').focus();
+    } else if (button.dataset.event) {
+      const day = Number(button.dataset.day);
+      const item = schedule(state.page === 'ideal', state.proposal)[day].find(entry => entry.id === button.dataset.event);
+      openDialog(item.name, days[day][1] + ' · ' + time(item.start) + '–' + time(item.end) + ' · ' + labels[item.category], false);
+    }
+  });
+  get('dialog').addEventListener('close', () => {
+    if (dialogTrigger?.isConnected && !dialogTrigger.hidden) dialogTrigger.focus();
+  });
+  get('mode').addEventListener('click', () => { state.agenda = !state.agenda; render(); });
+  get('appointment').addEventListener('click', () => openDialog('Add appointment', 'Dentist · Wed 9 Sep · 17:00–17:45', true));
+  get('preview').addEventListener('click', () => {
+    state.proposal = true;
+    state.day = 2;
+    get('dialog').close();
+    render();
+    get('review-title').focus();
+  });
+  get('apply').addEventListener('click', () => {
+    state.applied = true;
+    state.proposal = false;
+    render();
+    get('feedback').textContent = 'Changes applied to this week.';
+    get('title').focus();
+  });
+  get('discard').addEventListener('click', () => {
+    state.proposal = false;
+    render();
+    get('feedback').textContent = 'Changes discarded.';
+    get('appointment').focus();
+  });
+  mobile.addEventListener('change', render);
+  render();
+})();
+</script>
+</body>
+</html>
