@@ -334,3 +334,29 @@ it("gives the native time control a full row in the editor", async () => {
     await app.close();
   }
 });
+
+it("fits the editor to its content on desktop and scrolls on short screens", async () => {
+  await page.viewport(1440, 900);
+  const app = mountPlanner();
+  try {
+    await addBlock.click();
+    const modal = editor.element();
+    const bounds = modal.getBoundingClientRect();
+    const form = editor
+      .getByRole("button", { name: "Save", exact: true })
+      .element()
+      .closest("form")!;
+    expect(bounds.height).toBeLessThan(600);
+    expect(bounds.bottom - form.getBoundingClientRect().bottom).toBeLessThan(32);
+    expect(Math.abs(bounds.top - (900 - bounds.bottom))).toBeLessThan(2);
+
+    await page.viewport(1440, 350);
+    const shortBounds = modal.getBoundingClientRect();
+    expect(shortBounds.height).toBeLessThan(350);
+    expect(modal.scrollHeight).toBeGreaterThan(modal.clientHeight);
+    await editor.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect.element(addBlock).toHaveFocus();
+  } finally {
+    await app.close();
+  }
+});

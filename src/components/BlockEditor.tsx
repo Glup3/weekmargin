@@ -53,7 +53,7 @@ export function BlockEditor({ session, fallbackFocus, onClose, onCommit, onReloa
       }}
     >
       <DialogContent
-        className="fixed inset-0 m-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-lg overflow-auto rounded-2xl border border-line bg-surface p-4 text-ink shadow-xl backdrop:bg-ink/60 sm:p-6"
+        className="fixed inset-0 m-auto h-fit max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-lg overflow-auto rounded-2xl border border-line bg-surface p-4 text-ink shadow-xl backdrop:bg-ink/60 sm:p-6"
         initialFocus="#block-activity"
         finalFocus={() =>
           trigger.current?.getClientRects().length ? trigger.current : fallbackFocus()
