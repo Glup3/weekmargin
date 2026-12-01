@@ -1,33 +1,339 @@
+@layer ui-sdk;
 @import "tailwindcss";
 
 @theme {
   --font-sans: system-ui, sans-serif;
-  --color-canvas: #f4f0e9;
-  --color-surface: #fffdf8;
-  --color-ink: #29211f;
-  --color-muted: #645550;
-  --color-line: #d9cdc2;
-  --color-accent: #89392d;
-  --color-mark-primary: #ce8873;
-  --color-mark-secondary: #9bab97;
-  --color-mark-neutral: #ddc9aa;
+  --color-canvas: #f5f4ed;
+  --color-surface: #fffef9;
+  --color-ink: #232a23;
+  --color-muted: #545d52;
+  --color-line: #d7dcd1;
+  --color-control: #788273;
+  --color-accent: #284c39;
+  --color-accent-strong: #1c3729;
+  --color-danger: #8c2f26;
+  --color-work: #dce8df;
+  --color-travel: #dce5ef;
+  --color-routine: #f3e5cd;
+  --color-rest: #e8e1ef;
+  --color-goal: #e6eacb;
+  --color-hobby: #f4e0d9;
+  --color-buffer: #ebece7;
 }
 
 @layer base {
   body {
     @apply bg-canvas font-sans text-ink;
   }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+
+  button,
+  summary {
+    cursor: pointer;
+  }
+
+  button[aria-disabled="true"],
+  :disabled {
+    cursor: wait;
+  }
 }
 
 @layer components {
-  .week-illustration {
-    background-image: linear-gradient(to right, var(--color-line) 1px, transparent 1px);
-    background-origin: content-box;
-    background-clip: content-box;
-    background-size: calc(100% / 7) 100%;
+  .app-shell {
+    @apply mx-auto max-w-[90rem] px-4 sm:px-8;
   }
 
-  [data-slot="dialog-content"]::backdrop {
-    background: rgb(41 33 31 / 55%);
+  .site-header {
+    @apply flex min-h-16 items-center border-b border-line;
+  }
+
+  .wordmark {
+    @apply text-lg font-bold tracking-tight text-accent;
+  }
+
+  .week-heading {
+    @apply flex flex-wrap items-center justify-between gap-3 pt-7 pb-4 sm:pt-10;
+  }
+
+  .week-heading h1 {
+    @apply text-4xl leading-tight font-semibold tracking-tight sm:text-5xl;
+  }
+
+  .button {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-control bg-surface px-3 py-2 text-sm font-semibold text-ink hover:bg-canvas sm:px-4;
+  }
+
+  .button-primary {
+    @apply border-accent bg-accent text-white hover:bg-accent-strong;
+  }
+
+  .button-danger {
+    @apply border-danger bg-danger text-white hover:bg-danger/90;
+  }
+
+  .button-quiet {
+    @apply border-transparent text-accent underline underline-offset-3;
+  }
+
+  .button[aria-disabled="true"] {
+    @apply opacity-65;
+  }
+
+  .week-notice,
+  .empty-week {
+    @apply mb-4 text-sm text-muted;
+  }
+
+  .week-notice:empty,
+  .editor-message:empty {
+    @apply m-0;
+  }
+
+  .load-panel {
+    @apply grid justify-items-start gap-4 rounded-xl border border-line bg-surface p-5;
+  }
+
+  .week-calendar {
+    @apply hidden rounded-xl border border-line bg-surface;
+    grid-template-columns: 3.75rem repeat(7, minmax(0, 1fr));
+  }
+
+  .calendar-day {
+    @apply min-w-0 border-l border-line;
+  }
+
+  .calendar-day-header {
+    @apply flex h-14 items-center justify-between gap-1 border-b border-line px-1;
+  }
+
+  .calendar-day-header h2 {
+    @apply min-w-0 text-xs font-semibold wrap-anywhere;
+  }
+
+  .calendar-add {
+    @apply flex size-11 shrink-0 items-center justify-center rounded-lg text-xl leading-none text-accent hover:bg-canvas;
+  }
+
+  .calendar-track {
+    @apply relative;
+  }
+
+  .axis-time {
+    @apply absolute right-2 pt-1 text-xs text-muted tabular-nums;
+  }
+
+  .calendar-rule {
+    @apply pointer-events-none absolute inset-x-0 border-t border-line;
+  }
+
+  .schedule-block {
+    @apply grid min-w-0 gap-x-3 rounded-lg border border-control px-2.5 py-1.5 text-left text-sm text-ink;
+    background: var(--color-routine);
+  }
+
+  .schedule-block:hover {
+    @apply border-accent shadow-sm;
+    box-shadow: inset 0 0 0 1px var(--color-accent);
+  }
+
+  .schedule-block[data-category="Work"] {
+    background: var(--color-work);
+  }
+  .schedule-block[data-category="Travel"] {
+    background: var(--color-travel);
+  }
+  .schedule-block[data-category="Rest"] {
+    background: var(--color-rest);
+  }
+  .schedule-block[data-category="Goal"] {
+    background: var(--color-goal);
+  }
+  .schedule-block[data-category="Hobby"] {
+    background: var(--color-hobby);
+  }
+  .schedule-block[data-category="Buffer"] {
+    background: repeating-linear-gradient(
+      135deg,
+      var(--color-buffer) 0 6px,
+      var(--color-surface) 6px 12px
+    );
+    border-style: dashed;
+  }
+
+  .calendar-track .schedule-block {
+    @apply absolute inset-x-1 content-start text-xs leading-4;
+  }
+
+  .calendar-track .schedule-block:focus-visible {
+    z-index: 1;
+    outline-offset: 1px;
+  }
+
+  .calendar-track .schedule-block strong {
+    @apply truncate;
+  }
+
+  .block-time,
+  .block-category {
+    @apply text-xs text-muted tabular-nums;
+  }
+
+  .day-agenda {
+    @apply grid gap-3 rounded-xl border border-line bg-surface p-3 sm:p-5;
+  }
+
+  .agenda-header {
+    @apply grid items-center gap-1.5 text-sm font-semibold sm:grid-cols-[auto_14rem] sm:gap-4;
+  }
+
+  .agenda-list {
+    @apply grid gap-2;
+  }
+
+  .agenda-list .schedule-block {
+    @apply grid min-h-12 w-full grid-cols-[auto_minmax(0,1fr)] items-center;
+  }
+
+  .agenda-list strong {
+    @apply wrap-anywhere;
+  }
+
+  .agenda-list .block-time {
+    @apply row-span-2;
+  }
+
+  .agenda-free {
+    @apply flex flex-wrap items-center gap-x-3 gap-y-1 px-2.5 py-2 text-sm text-muted;
+  }
+
+  .planned-panel {
+    @apply mt-6 rounded-xl border border-line bg-surface p-4 sm:p-6;
+  }
+
+  .planned-heading {
+    @apply flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1;
+  }
+
+  .planned-heading h2 {
+    @apply text-xl font-semibold tracking-tight;
+  }
+
+  .planned-heading p,
+  .planned-summary dt {
+    @apply text-sm text-muted;
+  }
+
+  .planned-summary {
+    @apply my-4 grid gap-2 sm:grid-cols-3;
+  }
+
+  .planned-summary > div {
+    @apply flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 rounded-lg bg-canvas px-3 py-2.5 sm:grid;
+  }
+
+  .planned-summary dd {
+    @apply text-base font-semibold tabular-nums sm:text-xl;
+  }
+
+  .planned-category {
+    @apply border-t border-line text-sm;
+  }
+
+  .planned-category summary {
+    @apply min-h-11 py-3 font-semibold;
+  }
+
+  .planned-category summary > span:first-child {
+    @apply ml-2;
+  }
+
+  .planned-category summary > span:last-child {
+    @apply ml-2 text-muted tabular-nums;
+  }
+
+  .planned-category li {
+    @apply flex flex-wrap justify-between gap-x-3 gap-y-1 pb-3 pl-5 text-muted;
+  }
+
+  .planned-category li > span:first-child {
+    @apply wrap-anywhere;
+  }
+
+  .site-footer {
+    @apply my-7 text-sm text-muted;
+  }
+
+  .block-editor {
+    @apply fixed inset-0 m-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-lg overflow-auto rounded-2xl border border-line bg-surface p-4 text-ink shadow-xl sm:p-6;
+  }
+
+  .block-editor::backdrop {
+    background: rgb(28 39 30 / 60%);
+  }
+
+  .block-editor h2 {
+    @apply text-2xl font-semibold tracking-tight;
+  }
+
+  .editor-description {
+    @apply mt-2 text-sm text-muted wrap-anywhere;
+  }
+
+  .editor-form {
+    @apply mt-4 grid gap-3;
+  }
+
+  .editor-fields {
+    @apply grid grid-cols-2 gap-3;
+  }
+
+  .editor-field {
+    @apply grid min-w-0 content-start gap-1.5 text-sm font-semibold;
+  }
+
+  .editor-form input,
+  .editor-form select,
+  .agenda-header select {
+    @apply min-h-11 w-full min-w-0 rounded-lg border border-control bg-surface p-2 text-base font-normal text-ink;
+  }
+
+  .editor-form [aria-invalid="true"] {
+    @apply border-danger;
+  }
+
+  .editor-message {
+    @apply text-sm font-medium text-danger wrap-anywhere;
+  }
+
+  .editor-message:not(:empty) {
+    @apply my-2;
+  }
+
+  .editor-actions {
+    @apply mt-3 flex flex-wrap items-center justify-end gap-2;
+  }
+
+  .editor-secondary {
+    @apply mr-auto flex flex-wrap gap-1;
+  }
+}
+
+@media (min-width: 68rem) {
+  .week-calendar {
+    display: grid;
+  }
+
+  .day-agenda {
+    display: none;
+  }
+}
+
+@media (max-width: 25rem) {
+  .editor-fields {
+    grid-template-columns: 1fr;
   }
 }

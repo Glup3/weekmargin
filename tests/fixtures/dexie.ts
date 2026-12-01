@@ -1,4 +1,4 @@
-import Dexie from "dexie";
+import { createIdealWeekStore, StaleWeekError } from "../../src/storage/ideal-week-store";
 
 const databaseName = new URLSearchParams(location.search).get("database");
 const save = document.querySelector("button");
@@ -8,27 +8,30 @@ if (!databaseName?.startsWith("weekmargin-test-") || !save || !result) {
   throw new Error("Missing test database name or fixture elements");
 }
 
-const db = new Dexie(databaseName);
-db.version(1).stores({ records: "id" });
-const records = db.table<{ id: string; value: string }, string>("records");
-
-try {
-  const record = await records.get("sample");
-  result.value = record?.value ?? "Empty";
-} finally {
-  db.close({ disableAutoOpen: false });
-}
-
+const store = createIdealWeekStore(databaseName);
+const saved = await store.load();
+result.value = saved.blocks[0]?.activity ?? "Empty";
 save.disabled = false;
 save.addEventListener("click", () => {
-  void db
-    .transaction("rw", records, () => records.put({ id: "sample", value: "Synthetic week" }))
+  save.disabled = true;
+  void store
+    .commit(saved.revision, {
+      kind: "add",
+      block: {
+        id: crypto.randomUUID(),
+        activity: "French",
+        category: "Goal",
+        weekday: 0,
+        start: 540,
+        duration: 20,
+      },
+    })
     .then(() => {
-      db.close();
       result.value = "Committed";
     })
     .catch((error: unknown) => {
-      db.close();
-      result.value = String(error);
-    });
+      result.value = error instanceof StaleWeekError ? "Stale" : "Failed";
+    })
+    .finally(() => store.close());
 });
+addEventListener("pagehide", () => store.close());
