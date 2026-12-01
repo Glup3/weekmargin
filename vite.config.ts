@@ -5,10 +5,22 @@ import { playwright } from "vite-plus/test/browser-playwright";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  optimizeDeps: {
+    include: [
+      "@ui-sdk/react/agent",
+      "@ui-sdk/react/button",
+      "@ui-sdk/react/collapsible",
+      "@ui-sdk/react/dialog",
+      "@ui-sdk/react/field",
+      "@ui-sdk/react/input",
+      "@ui-sdk/react/select",
+    ],
+  },
   fmt: {
     ignorePatterns: ["docs/**", "pnpm-lock.yaml"],
   },
   lint: {
+    jsPlugins: ["@shadcn/lint"],
     options: {
       typeAware: true,
       typeCheck: true,

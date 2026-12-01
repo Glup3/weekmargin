@@ -1,33 +1,30 @@
+@layer ui-sdk;
 @import "tailwindcss";
 
 @theme {
+  --breakpoint-calendar: 68rem;
   --font-sans: system-ui, sans-serif;
-  --color-canvas: #f4f0e9;
-  --color-surface: #fffdf8;
-  --color-ink: #29211f;
-  --color-muted: #645550;
-  --color-line: #d9cdc2;
-  --color-accent: #89392d;
-  --color-mark-primary: #ce8873;
-  --color-mark-secondary: #9bab97;
-  --color-mark-neutral: #ddc9aa;
+  --color-canvas: #f5f4ed;
+  --color-surface: #fffef9;
+  --color-ink: #232a23;
+  --color-muted: #545d52;
+  --color-line: #d7dcd1;
+  --color-control: #788273;
+  --color-accent: #284c39;
+  --color-accent-strong: #1c3729;
+  --color-danger: #8c2f26;
+  --color-work: #dce8df;
+  --color-travel: #dce5ef;
+  --color-routine: #f3e5cd;
+  --color-rest: #e8e1ef;
+  --color-goal: #e6eacb;
+  --color-hobby: #f4e0d9;
+  --color-buffer: #ebece7;
 }
 
 @layer base {
-  body {
-    @apply bg-canvas font-sans text-ink;
-  }
-}
-
-@layer components {
-  .week-illustration {
-    background-image: linear-gradient(to right, var(--color-line) 1px, transparent 1px);
-    background-origin: content-box;
-    background-clip: content-box;
-    background-size: calc(100% / 7) 100%;
-  }
-
-  [data-slot="dialog-content"]::backdrop {
-    background: rgb(41 33 31 / 55%);
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
   }
 }
